@@ -1,75 +1,138 @@
 <p align="center">
-  <img src="assets/icon.png" alt="JaQScanner icon" width="96" height="96">
+  <img src="assets/icon.png" alt="JaQScanner icon" width="104" height="104">
 </p>
 
 <h1 align="center">JaQScanner</h1>
 
 <p align="center">
-  A free, open-source document scanner for Android and iOS.<br>
-  No account. No ads. Your scans stay on your phone.
+  <strong>Scan documents and create clean PDFs for free — no ads, no watermarks, no paid scanner apps needed.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/aqibjavaidkhan/JaQScanner/releases/latest"><strong>Download Latest APK / IPA</strong></a>
+  <a href="https://github.com/aqibjavaidkhan/JaQScanner/releases/latest">
+    <img src="https://img.shields.io/github/v/release/aqibjavaidkhan/JaQScanner?style=flat-square&color=059669&label=Latest%20Release" alt="Latest Release">
+  </a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-10B981?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+">
+  <img src="https://img.shields.io/badge/iOS-18.2%2B-071F18?style=flat-square&logo=apple&logoColor=white" alt="iOS 18.2+">
+  <img src="https://img.shields.io/badge/Ads-None-059669?style=flat-square" alt="No Ads">
+  <img src="https://img.shields.io/badge/Watermarks-None-059669?style=flat-square" alt="No Watermarks">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPL--3.0-1B4D3E?style=flat-square" alt="GPL-3.0 License">
+  </a>
 </p>
+
+<p align="center">
+  <a href="https://github.com/aqibjavaidkhan/JaQScanner/releases/latest"><strong>⬇️ Download Android APK &amp; iOS IPA</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="#features">Features</a>
+  &nbsp;&bull;&nbsp;
+  <a href="#privacy">Privacy</a>
+  &nbsp;&bull;&nbsp;
+  <a href="#build-from-source">Build</a>
+</p>
+
+---
+
+## Why JaQScanner Exists
+
+Most document scanner apps lock basic features behind subscriptions, stamp ugly watermarks on your PDFs, flood your screen with ads, or force you to create an account and upload private documents to someone else's cloud.
+
+**JaQScanner solves that completely.** Its purpose is simple: **let anyone turn paper documents, notes, receipts, ID cards, and books into sharp, professional PDFs for free — right on their own phone, without relying on any paid third-party scanner app.**
+
+- **100% Free Forever** — no subscriptions, no paywalls, no trial limits
+- **Zero Watermarks** — your PDFs and images stay completely clean
+- **Zero Ads & No Account** — open the app, scan, and export immediately
+- **Offline-First** — scanning, edge detection, filters, PDF tools, and OCR all run locally on your device
+
+---
+
+## Download
+
+Grab the latest builds directly from [GitHub Releases](https://github.com/aqibjavaidkhan/JaQScanner/releases/latest):
+
+| Platform | File | How to Install |
+| --- | --- | --- |
+| **Android** (7.0+) | `JaQScanner-<version>.apk` | Download and tap to install (enable *Install unknown apps* if prompted). |
+| **iOS** (18.2+) | `JaQScanner-<version>.ipa` | Unsigned IPA — sideload with AltStore, SideStore, Sideloadly, or Xcode using your Apple ID. |
+
+### Staying Up to Date
+
+JaQScanner includes a built-in **online update checker**:
+
+1. Open **Settings → Updates → Check for updates**
+2. If a newer version is available on GitHub Releases, you'll see the version change and release notes
+3. Tap **Download** to grab the latest APK or IPA directly
+
+---
 
 ## Features
 
-- **Scan** papers, ID cards, and books with automatic edge detection and perspective correction
-- **Import** photos and PDF files from your device
-- **Clean up** pages with 11 filters including Magic Pro, No Shadow, B&W, and Grayscale
-- **Copy text (OCR)** offline in 22 languages (English, Hindi, Bangla, Arabic, Chinese, and more)
-- **Convert to Word (`.docx`)** for easy editing
-- **Edit** pages: sign, draw, erase, add or edit text, and watermark
-- **Manage PDFs**: merge, compress, reorder, extract pages, and convert PDFs to images
-- **Organise** with folders, tags, search, and sorting
-- **Share** as PDF, Word, images, or one long image, or save to your gallery
-- **In-app Updates**: check GitHub Releases directly from **Settings → Updates**
-- **Deep Forest & Emerald theme** with full light and dark modes
+| Category | What You Can Do |
+| --- | --- |
+| **Smart Scanning** | Scan documents, ID cards, and books with automatic page edge detection, perspective straightening, and auto-capture |
+| **Import** | Turn existing gallery photos and PDF files into editable scans |
+| **11 Cleanup Filters** | Magic Pro, No Shadow, B&W, Grayscale, and tone adjustments for crisp, readable pages |
+| **PDF Creation & Tools** | Export clean multi-page PDFs, merge PDFs, compress size, reorder or extract pages, and convert PDFs to images |
+| **Offline OCR (22 Languages)** | Copy text straight from scanned pages — supports English, Hindi, Bangla, Arabic, Chinese, Urdu, Tamil, Telugu, Marathi, and more |
+| **Convert to Word** | Export scans as editable `.docx` files |
+| **Page Editing & Markup** | Sign documents, draw, erase, add/edit text, and apply custom watermarks |
+| **Organization** | Keep files neat with folders, tags, search, and sorting |
+| **Flexible Export** | Share as PDF, Word, individual images, or one stitched long image — or save directly to your gallery |
+| **Modern Design** | Deep Forest & Emerald theme with full **Light** and **Dark** mode support |
+
+---
 
 ## Privacy
 
-- Scanning, filters, PDF generation, and OCR all run locally on your device
-- No account, no ads, and no tracking
-- Internet access is used only when you manually check for app updates in Settings
+- All **scanning, cropping, filtering, OCR, PDF creation, and storage** happen 100% locally on your phone
+- **No account**, **no cloud upload**, **no ads**, and **no analytics or tracking**
+- Internet permission is used **only** when you manually tap **Settings → Check for updates** to check GitHub Releases for a newer version
 
-## Build
+---
 
-The first build downloads OpenCV and compiles Tesseract, so it takes a few minutes.
+## Build from Source
+
+The first build downloads OpenCV and compiles Tesseract from source, so it takes a few minutes. Subsequent builds are much faster.
+
+### Prerequisites
+
+- **JDK 21**
+- **Android Studio** (or Android SDK) with **NDK `28.2.13676358`** and **CMake `3.22.1`**
+- For iOS: **macOS** and **Xcode**
 
 ### Android
 
-Runs on Android 7.0 (API 24) and newer.
-
-1. Install JDK 21 and Android Studio.
-2. In the SDK Manager, install NDK `28.2.13676358` and CMake `3.22.1`.
-3. Build:
-
-   ```bash
-   ./gradlew :androidApp:assembleDebug
-   ```
+```bash
+git clone https://github.com/aqibjavaidkhan/JaQScanner.git
+cd JaQScanner
+./gradlew :androidApp:assembleDebug
+```
 
 ### iOS
 
-Runs on iOS 18.2 and newer (requires macOS + Xcode).
+1. Open `iosApp/iosApp.xcodeproj` in Xcode.
+2. Under **Signing & Capabilities**, choose your Apple Developer team.
+3. Select your iPhone or iPad and press **Run**.
 
-1. Install JDK 21, Xcode, and the Android SDK.
-2. Open `iosApp/iosApp.xcodeproj` in Xcode.
-3. Under Signing & Capabilities, select your Apple team.
-4. Choose your iPhone or iPad and press Run (or use the GitHub Actions Release workflow to generate an unsigned `.ipa`).
+### Automated Releases (APK + IPA)
 
-## Releases (Android APK + iOS IPA)
+The repository includes a GitHub Actions workflow (`.github/workflows/release.yml`) that builds both the signed Android APK (`JaQScanner-<version>.apk`) and the unsigned iOS IPA (`JaQScanner-<version>.ipa`) and publishes them together to GitHub Releases.
 
-Every run of the **Release** GitHub Actions workflow (`.github/workflows/release.yml`) builds both:
-- `JaQScanner-<version>.apk` (Android, signed)
-- `JaQScanner-<version>.ipa` (iOS, unsigned — sideload with AltStore, SideStore, Sideloadly, or Xcode)
+To publish a new version:
+1. Go to **Actions → Release → Run workflow**
+2. Enter the new version number (e.g., `1.0.1`) and release notes
+3. Users can then download it immediately via **Settings → Check for updates**
 
-## Built with
+---
 
-- [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) and [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)
-- [OpenCV](https://opencv.org) for page detection and filters
-- [Tesseract](https://github.com/tesseract-ocr/tesseract) for offline OCR
+## Tech Stack
+
+- **[Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html)** & **[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)** — shared Android & iOS app architecture
+- **[OpenCV](https://opencv.org)** — document edge detection, straightening, and enhancement filters
+- **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** — offline multi-language text recognition
+
+---
 
 ## License
 
-Released under the [GPL-3.0 License](LICENSE). Source originally derived from open-source GPL-3.0 work (see git history and `LICENSE`).
+JaQScanner is free software released under the [GPL-3.0 License](LICENSE).
