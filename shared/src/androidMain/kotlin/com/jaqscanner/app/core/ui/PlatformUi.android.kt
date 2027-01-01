@@ -1,0 +1,348 @@
+package com.jaqscanner.app.core.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ComponentName
+import android.content.ContentValues
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.Settings
+import android.view.Window
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import coil3.ComponentRegistry
+import com.jaqscanner.app.core.common.APP_NAME
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val MAX_IMAGES = 50
+
+internal tailrec fun Context.activity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.activity()
+    else -> null
+}
+
+private class BarIcons(var light: Boolean)
+
+/** One for each theme on screen. The newest decides, and closing it gives the one below its colour back. */
+private val barIconsOnScreen = mutableListOf<BarIcons>()
+
+private fun showBarIcons(window: Window) {
+    val light = barIconsOnScreen.lastOrNull()?.light ?: return
+    WindowCompat.getInsetsController(window, window.decorView).apply {
+        isAppearanceLightStatusBars = !light
+        isAppearanceLightNavigationBars = !light
+    }
+}
+
+@Composable
+actual fun LightStatusBarIcons(light: Boolean) {
+    val window = LocalView.current.context.activity()?.window ?: return
+    val icons = remember { BarIcons(light) }
+    DisposableEffect(window) {
+        barIconsOnScreen += icons
+        onDispose {
+            barIconsOnScreen -= icons
+            showBarIcons(window)
+        }
+    }
+    SideEffect {
+        icons.light = light
+        showBarIcons(window)
+    }
+}
+
+/** Any one of [permissions] is enough: Android 14 grants a different one when the user allows only some photos. */
+@Composable
+internal fun rememberPermissionAccess(permissions: List<String>): PermissionAccess {
+    val context = LocalContext.current
+    fun isGranted() = permissions.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+    var granted by remember { mutableStateOf(isGranted()) }
+    var refused by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        granted = isGranted()
+        refused = !granted
+    }
+    LifecycleResumeEffect(Unit) {
+        granted = isGranted()
+        onPauseOrDispose {}
+    }
+    return PermissionAccess(
+        granted, refused,
+        request = { launcher.launch(permissions.toTypedArray()) },
+        openSettings = {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+        },
+    )
+}
+
+@Composable
+actual fun rememberPhotoAccess(): PermissionAccess = rememberPermissionAccess(
+    when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+            listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> listOf(Manifest.permission.READ_MEDIA_IMAGES)
+        else -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    },
+)
+
+private const val PDF = "application/pdf"
+
+@Composable
+actual fun rememberFilePicker(onPicked: (List<String>) -> Unit): FilePicker {
+    val callback by rememberUpdatedState(onPicked)
+    fun report(uris: List<Uri>) {
+        if (uris.isNotEmpty()) callback(uris.map(Uri::toString))
+    }
+    val context = LocalContext.current
+    val browser = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), ::report)
+    val appPicker = rememberLauncherForActivityResult(PickFromApp, ::report)
+    val apps = remember(context) {
+        val packages = context.packageManager
+        packages.queryIntentActivities(PickFromApp.request, 0)
+            .filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .asReversed()
+            .map { found ->
+                val component = ComponentName(found.activityInfo.packageName, found.activityInfo.name)
+                val app = found.activityInfo.applicationInfo
+                FileApp(app.loadLabel(packages).toString(), BitmapPainter(app.loadIcon(packages).toBitmap().asImageBitmap())) {
+                    appPicker.launchIfPossible(component)
+                }
+            }
+    }
+    return FilePicker({ browser.launchIfPossible(arrayOf(PDF, "image/*")) }, apps)
+}
+
+private fun <T> ActivityResultLauncher<T>.launchIfPossible(input: T) {
+    try {
+        launch(input)
+    } catch (_: ActivityNotFoundException) {
+        // The app was removed or disabled since the list was made.
+    } catch (_: SecurityException) {
+        // The app does not let others open this activity.
+    }
+}
+
+private object PickFromApp : ActivityResultContract<ComponentName, List<Uri>>() {
+    val request: Intent get() = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(PDF)
+
+    override fun createIntent(context: Context, input: ComponentName): Intent =
+        request.setComponent(input).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): List<Uri> {
+        if (resultCode != Activity.RESULT_OK || intent == null) return emptyList()
+        val several = intent.clipData?.let { clip -> (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri } }
+        return several?.takeIf { it.isNotEmpty() } ?: listOfNotNull(intent.data)
+    }
+}
+
+// The image loader reads content addresses itself.
+actual fun ComponentRegistry.Builder.addPhotoLibrary() = Unit
+
+@Composable
+actual fun rememberImagePicker(onPicked: (List<String>) -> Unit): () -> Unit {
+    val callback by rememberUpdatedState(onPicked)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES)) { uris ->
+        if (uris.isNotEmpty()) callback(uris.map(Uri::toString))
+    }
+    return remember(launcher) {
+        { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    }
+}
+
+private fun sendIntent(mimeType: String, severalFiles: Boolean) =
+    Intent(if (severalFiles) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).setType(mimeType)
+
+private fun Context.sendFiles(paths: List<String>, mimeType: String): Intent {
+    val uris = ArrayList(paths.map { FileProvider.getUriForFile(this, "$packageName.files", File(it)) })
+    val send = sendIntent(mimeType, severalFiles = uris.size > 1)
+    if (uris.size == 1) send.putExtra(Intent.EXTRA_STREAM, uris.first()) else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    // The chooser shows a preview and hands on read access only for URIs in the clip.
+    send.clipData = ClipData.newUri(contentResolver, "Scan", uris.first()).apply {
+        uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+    }
+    return send
+}
+
+@Composable
+actual fun rememberFileSharer(): (paths: List<String>, mimeType: String) -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        { paths, mimeType -> context.startActivity(Intent.createChooser(context.sendFiles(paths, mimeType), null)) }
+    }
+}
+
+@Composable
+actual fun rememberShareTargets(mimeType: String, severalFiles: Boolean): List<ShareTarget>? {
+    val context = LocalContext.current
+    return produceState<List<ShareTarget>?>(null, context, mimeType, severalFiles) {
+        value = withContext(Dispatchers.IO) {
+            val packages = context.packageManager
+            packages.queryIntentActivities(sendIntent(mimeType, severalFiles), PackageManager.MATCH_DEFAULT_ONLY)
+                .filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+                .map { app ->
+                    val activity = ComponentName(app.activityInfo.packageName, app.activityInfo.name)
+                    ShareTarget(
+                        app.loadLabel(packages).toString(), app.activityInfo.applicationInfo.loadLabel(packages).toString(), activity.packageName,
+                        BitmapPainter(app.loadIcon(packages).toBitmap().asImageBitmap()),
+                    ) { paths ->
+                        context.startActivity(context.sendFiles(paths, mimeType).setComponent(activity))
+                    }
+                }
+        }
+    }.value
+}
+
+@Composable
+actual fun rememberTextSharer(): (text: String) -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        { text -> context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
+    }
+}
+
+actual fun plainTextClip(text: String): ClipEntry = ClipEntry(ClipData.newPlainText("Text", text))
+
+@Composable
+actual fun rememberFileSaver(onResult: (saved: Boolean?) -> Unit): (paths: List<String>, mimeType: String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val callback by rememberUpdatedState(onResult)
+    // Survives the activity being recreated while the system dialog is open.
+    var pending by rememberSaveable { mutableStateOf(emptyList<String>()) }
+
+    fun copy(target: Uri?, createChild: ((Uri, File) -> Uri?)?) {
+        val files = pending.map(::File)
+        if (target == null) return callback(null)
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                try {
+                    files.forEach { file ->
+                        val uri = if (createChild == null) target else createChild(target, file)
+                        val out = uri?.let { context.contentResolver.openOutputStream(it, "w") }
+                            ?: throw IOException("No output for ${file.name}")
+                        out.use { o -> file.inputStream().use { it.copyTo(o) } }
+                    }
+                    true
+                } catch (_: IOException) {
+                    false
+                } catch (_: SecurityException) {
+                    false
+                }
+            }
+            callback(saved)
+        }
+    }
+
+    val single = rememberLauncherForActivityResult(CreateFile) { copy(it, null) }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        copy(tree) { root, file ->
+            val parent = DocumentsContract.buildDocumentUriUsingTree(root, DocumentsContract.getTreeDocumentId(root))
+            DocumentsContract.createDocument(context.contentResolver, parent, "image/jpeg", file.name)
+        }
+    }
+    return { paths, mimeType ->
+        pending = paths
+        try {
+            if (paths.size == 1) single.launch(mimeType to File(paths.first()).name) else folder.launch(null)
+        } catch (_: ActivityNotFoundException) {
+            callback(false)
+        }
+    }
+}
+
+/** Like CreateDocument, but the MIME type can differ per launch. */
+private object CreateFile : ActivityResultContract<Pair<String, String>, Uri?>() {
+    override fun createIntent(context: Context, input: Pair<String, String>): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(input.first)
+            .putExtra(Intent.EXTRA_TITLE, input.second)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        intent?.data.takeIf { resultCode == Activity.RESULT_OK }
+}
+
+@Composable
+actual fun rememberGallerySaver(onResult: (saved: Boolean) -> Unit): (List<Picture>) -> Unit {
+    val callback by rememberUpdatedState(onResult)
+    // Before Android 10 writing to the gallery needs access to all files, so the user picks the place instead.
+    val saveElsewhere = rememberFileSaver { saved -> if (saved != null) callback(saved) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    return { pictures ->
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) saveElsewhere(pictures.map(Picture::path), "image/jpeg")
+        else scope.launch { callback(withContext(Dispatchers.IO) { context.addToGallery(pictures) }) }
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.Q)
+private fun Context.addToGallery(pictures: List<Picture>): Boolean {
+    val added = mutableListOf<Uri>()
+    return try {
+        pictures.forEach { picture ->
+            val entry = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, picture.fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$APP_NAME")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, entry) ?: throw IOException("No place for ${picture.fileName}")
+            added += uri
+            val out = contentResolver.openOutputStream(uri, "w") ?: throw IOException("No output for ${picture.fileName}")
+            out.use { File(picture.path).inputStream().use { file -> file.copyTo(it) } }
+        }
+        val finished = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+        added.forEach { contentResolver.update(it, finished, null, null) }
+        true
+    } catch (_: IOException) {
+        added.forEach { contentResolver.delete(it, null, null) }
+        false
+    }
+}
+
+@Composable
+actual fun rememberAppVersion(): String {
+    val context = LocalContext.current
+    return remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Only finished exports can be shared, never the library itself. -->
+    <cache-path name="exports" path="exports/" />
+</paths>

@@ -1,0 +1,8 @@
+<resources>
+    <!-- The same as the background in Theme.kt, which takes over from it. -->
+    <color name="window_background">#F2F5F4</color>
+
+    <style name="Theme.App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

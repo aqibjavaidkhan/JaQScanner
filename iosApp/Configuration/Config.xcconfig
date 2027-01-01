@@ -1,0 +1,14 @@
+TEAM_ID=
+
+PRODUCT_NAME=JaQScanner
+PRODUCT_BUNDLE_IDENTIFIER=com.jaqscanner.app
+
+CURRENT_PROJECT_VERSION=1
+MARKETING_VERSION=1.0.0
+
+// OpenCV, fetched by scripts/fetch-opencv-ios.sh as part of the Gradle build.
+FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]=$(inherited) "$(SRCROOT)/../third_party/opencv-ios/iphoneos"
+FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]=$(inherited) "$(SRCROOT)/../third_party/opencv-ios/iphonesimulator"
+
+// The frameworks after opencv2 are what OpenCV itself needs.
+OTHER_LDFLAGS=$(inherited) -lc++ -framework opencv2 -framework Accelerate -framework AVFoundation -framework CoreImage -framework CoreMedia -framework CoreVideo

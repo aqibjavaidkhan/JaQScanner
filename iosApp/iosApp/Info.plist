@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Your photos are shown so that you can choose which to import. They stay on this device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Pages you save to the gallery are added to your photos.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera takes the photos of the pages you scan. They stay on this device.</string>
+</dict>
+</plist>

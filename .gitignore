@@ -1,0 +1,33 @@
+*.iml
+.kotlin
+.gradle
+**/build/
+xcuserdata
+!src/**/build/
+local.properties
+.idea
+.DS_Store
+captures
+.externalNativeBuild
+.cxx
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+node_modules/
+# Fetched by scripts/fetch-opencv-ios.sh
+/third_party/opencv-ios/
+# Built by scripts/build-tesseract.sh
+/third_party/tesseract/
+# Fetched by scripts/fetch-text-data.sh
+/third_party/text-data/
+
+# Private test photos
+/samples/
+/parity/
+
+# Signing passwords
+/keystore.properties
+*.jks

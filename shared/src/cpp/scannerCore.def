@@ -1,0 +1,4 @@
+headers = scanner_c.h
+headerFilter = scanner_c.h
+package = com.jaqscanner.app.engine.core
+staticLibraries = libscanner_core.a libtesseract.a libleptonica.a
