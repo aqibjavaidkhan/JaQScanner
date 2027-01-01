@@ -57,4 +57,5 @@ val dataModule = module {
     single { MatchLetters(get(), get()) }
     single<SheetPainter> { ComposeSheetPainter(get(), get()) }
     single<SettingsRepository> { RoomSettingsRepository(get()) }
+    single { BackupManager(get(), get(), FileSystem.SYSTEM, get(), get()) }
 }

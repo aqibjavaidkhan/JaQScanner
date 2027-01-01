@@ -24,11 +24,24 @@
 <p align="center">
   <a href="https://github.com/aqibjavaidkhan/JaQScanner/releases/latest"><strong>⬇️ Download Android APK &amp; iOS IPA</strong></a>
   &nbsp;&bull;&nbsp;
+  <a href="#screenshots">Screenshots</a>
+  &nbsp;&bull;&nbsp;
   <a href="#features">Features</a>
   &nbsp;&bull;&nbsp;
   <a href="#privacy">Privacy</a>
   &nbsp;&bull;&nbsp;
   <a href="#build-from-source">Build</a>
+</p>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/home.jpg" alt="JaQScanner Home screen" width="23%">&nbsp;
+  <img src="assets/screenshots/crop.jpg" alt="Auto Edge Detection & Border Adjustment" width="23%">&nbsp;
+  <img src="assets/screenshots/export.jpg" alt="Export PDF, Word, OCR & Backup" width="23%">&nbsp;
+  <img src="assets/screenshots/settings.jpg" alt="Backup, Restore & Online Updates" width="23%">
 </p>
 
 ---
@@ -76,6 +89,7 @@ JaQScanner includes a built-in **online update checker**:
 | **Offline OCR (22 Languages)** | Copy text straight from scanned pages — supports English, Hindi, Bangla, Arabic, Chinese, Urdu, Tamil, Telugu, Marathi, and more |
 | **Convert to Word** | Export scans as editable `.docx` files |
 | **Page Editing & Markup** | Sign documents, draw, erase, add/edit text, and apply custom watermarks |
+| **Backup & Restore** | Export and restore all scans, folders, tags, and settings as a `.zip` backup to **local storage or Google Drive / iCloud Drive** |
 | **Organization** | Keep files neat with folders, tags, search, and sorting |
 | **Flexible Export** | Share as PDF, Word, individual images, or one stitched long image — or save directly to your gallery |
 | **Modern Design** | Deep Forest & Emerald theme with full **Light** and **Dark** mode support |

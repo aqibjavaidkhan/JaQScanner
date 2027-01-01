@@ -346,3 +346,34 @@ actual fun rememberAppVersion(): String {
     val context = LocalContext.current
     return remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
 }
+
+@Composable
+actual fun rememberBackupPicker(onPicked: (localPath: String?) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val callback by rememberUpdatedState(onPicked)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult callback(null)
+        scope.launch {
+            val copied = withContext(Dispatchers.IO) {
+                try {
+                    val temp = File(context.cacheDir, "restore-${System.currentTimeMillis()}.zip")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        temp.outputStream().use { output -> input.copyTo(output) }
+                    } ?: return@withContext null
+                    temp.path
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            callback(copied)
+        }
+    }
+    return {
+        try {
+            launcher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        } catch (_: ActivityNotFoundException) {
+            callback(null)
+        }
+    }
+}

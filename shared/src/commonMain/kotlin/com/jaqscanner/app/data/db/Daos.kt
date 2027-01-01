@@ -75,6 +75,24 @@ interface DocumentDao {
     @Query("DELETE FROM page WHERE id = :id")
     suspend fun deletePageRow(id: String)
 
+    @Query("SELECT * FROM document")
+    suspend fun allDocuments(): List<DocumentEntity>
+
+    @Query("SELECT * FROM document_tag")
+    suspend fun allTags(): List<DocumentTagEntity>
+
+    @Query("SELECT * FROM page")
+    suspend fun allPages(): List<PageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDocuments(documents: List<DocumentEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTags(tags: List<DocumentTagEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPages(pages: List<PageEntity>)
+
     @Query("DELETE FROM page WHERE document_id = :documentId")
     suspend fun deletePagesOf(documentId: String)
 
@@ -135,6 +153,12 @@ interface FolderDao {
         """,
     )
     fun observeFolders(): Flow<List<FolderSummary>>
+
+    @Query("SELECT * FROM folder")
+    suspend fun allFolders(): List<FolderEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFolders(folders: List<FolderEntity>)
 
     @Insert
     suspend fun insert(folder: FolderEntity)

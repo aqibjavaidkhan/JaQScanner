@@ -58,3 +58,7 @@ expect fun rememberFileSaver(onResult: (saved: Boolean?) -> Unit): (paths: List<
 
 @Composable
 expect fun rememberAppVersion(): String
+
+/** Picks a .zip backup from local storage or cloud drives (Google Drive / iCloud Drive) and returns a readable local path. */
+@Composable
+expect fun rememberBackupPicker(onPicked: (localPath: String?) -> Unit): () -> Unit

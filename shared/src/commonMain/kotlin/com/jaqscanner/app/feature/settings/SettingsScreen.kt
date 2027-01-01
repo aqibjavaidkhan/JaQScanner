@@ -64,6 +64,10 @@ import com.jaqscanner.app.core.ui.Palette
 import com.jaqscanner.app.core.ui.Space
 import com.jaqscanner.app.core.ui.choice
 import com.jaqscanner.app.core.ui.rememberAppVersion
+import com.jaqscanner.app.core.ui.rememberBackupPicker
+import com.jaqscanner.app.core.ui.rememberFileSaver
+import com.jaqscanner.app.data.BackupManager
+import com.jaqscanner.app.data.BackupResult
 import com.jaqscanner.app.domain.model.AppSettings
 import com.jaqscanner.app.domain.model.BorderHabit
 import com.jaqscanner.app.domain.model.ExportQuality
@@ -73,6 +77,7 @@ import com.jaqscanner.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 sealed interface SettingsEvent {
     data class Loaded(val settings: AppSettings) : SettingsEvent
@@ -110,8 +115,39 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
     val version = rememberAppVersion()
     val scope = rememberCoroutineScope()
     val browser = LocalUriHandler.current
+    val backupManager = koinInject<BackupManager>()
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupBusyLabel by remember { mutableStateOf("") }
+    var pendingBackup by remember { mutableStateOf<BackupResult?>(null) }
+    var noticeDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val saveBackupFile = rememberFileSaver { saved ->
+        val created = pendingBackup
+        pendingBackup = null
+        if (saved == true && created != null) {
+            noticeDialog = "Backup saved" to "Saved ${created.documents} documents, ${created.pages} pages, and ${created.folders} folders to ${created.fileName}."
+        } else if (saved == false) {
+            noticeDialog = "Backup failed" to "Couldn't save the backup file to the selected location."
+        }
+    }
+
+    val pickBackupToRestore = rememberBackupPicker { localPath ->
+        if (localPath == null) return@rememberBackupPicker
+        backupBusy = true
+        backupBusyLabel = "Restoring backup..."
+        scope.launch {
+            try {
+                val restored = backupManager.restoreBackup(localPath)
+                noticeDialog = "Backup restored" to "Restored ${restored.documents} documents, ${restored.pages} pages, and ${restored.folders} folders."
+            } catch (e: Throwable) {
+                noticeDialog = "Restore failed" to (e.message ?: "Couldn't restore this backup file.")
+            } finally {
+                backupBusy = false
+            }
+        }
+    }
 
     Scaffold(modifier) { padding ->
         Column(
@@ -135,6 +171,49 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
             SettingsCard("Export") {
                 Picker(AppIcons.Page, "Page size", PageSize.entries, state.pageSize, { it.name }) { send(SettingsEvent.PageSizeChosen(it)) }
                 Picker(AppIcons.Images, "Quality", ExportQuality.entries, state.quality, { it.name }) { send(SettingsEvent.QualityChosen(it)) }
+            }
+
+            SettingsCard("Backup & Restore") {
+                SettingRow(
+                    AppIcons.Folder,
+                    if (backupBusy) backupBusyLabel else "Back up to Local / Drive",
+                    Modifier.clickable(enabled = !backupBusy, role = Role.Button) {
+                        backupBusy = true
+                        backupBusyLabel = "Preparing backup..."
+                        scope.launch {
+                            try {
+                                val created = backupManager.createBackup()
+                                pendingBackup = created
+                                saveBackupFile(listOf(created.zipPath), "application/zip")
+                            } catch (e: Throwable) {
+                                noticeDialog = "Backup failed" to (e.message ?: "Couldn't create backup archive.")
+                            } finally {
+                                backupBusy = false
+                            }
+                        }
+                    },
+                ) {
+                    if (backupBusy) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Palette.Brand)
+                    } else {
+                        Value(".zip")
+                        Icon(AppIcons.ChevronRight, null, Modifier.padding(start = Space.xs).size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                SettingRow(
+                    AppIcons.Save,
+                    "Restore from backup",
+                    Modifier.clickable(enabled = !backupBusy, role = Role.Button) { pickBackupToRestore() },
+                ) {
+                    Value("Local / Drive")
+                    Icon(AppIcons.ChevronRight, null, Modifier.padding(start = Space.xs).size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    "Save or restore your scans, folders, tags, and settings via local storage, Google Drive, or Files.",
+                    Modifier.padding(horizontal = Space.l, vertical = Space.s),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
             SettingsCard("Updates") {
@@ -176,6 +255,21 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
             }
             Spacer(Modifier.height(Space.s))
         }
+    }
+
+    noticeDialog?.let { (title, message) ->
+        AlertDialog(
+            onDismissRequest = { noticeDialog = null },
+            icon = { Icon(AppIcons.Info, null, tint = Palette.Brand) },
+            title = { Text(title) },
+            text = { Text(message) },
+            confirmButton = {
+                Button(
+                    onClick = { noticeDialog = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Brand, contentColor = Color.White),
+                ) { Text("OK") }
+            },
+        )
     }
 
     updateResult?.let { result ->

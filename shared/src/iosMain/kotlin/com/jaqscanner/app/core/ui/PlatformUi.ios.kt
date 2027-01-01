@@ -230,3 +230,34 @@ actual fun rememberGallerySaver(onResult: (saved: Boolean) -> Unit): (List<Pictu
 
 @Composable
 actual fun rememberAppVersion(): String = remember { NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "" }
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+actual fun rememberBackupPicker(onPicked: (localPath: String?) -> Unit): () -> Unit {
+    val callback by rememberUpdatedState(onPicked)
+    val delegate = remember {
+        object : NSObject(), UIDocumentPickerDelegateProtocol {
+            override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+                val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return callback(null)
+                val scoped = url.startAccessingSecurityScopedResource()
+                val target = NSURL.fileURLWithPath(NSTemporaryDirectory() + "restore-${NSUUID().UUIDString}.zip")
+                val copied = try {
+                    NSFileManager.defaultManager.copyItemAtURL(url, target, null)
+                } finally {
+                    if (scoped) url.stopAccessingSecurityScopedResource()
+                }
+                callback(if (copied) target.path else null)
+            }
+
+            override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = callback(null)
+        }
+    }
+    return {
+        val picker = UIDocumentPickerViewController(
+            forOpeningContentTypes = listOf(platform.UniformTypeIdentifiers.UTTypeZIP),
+            asCopy = true,
+        )
+        picker.delegate = delegate
+        topController()?.presentViewController(picker, animated = true, completion = null)
+    }
+}
