@@ -49,8 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.jaqscanner.app.core.common.APP_NAME
+import com.jaqscanner.app.core.common.LICENSE_URL
 import com.jaqscanner.app.core.common.MviViewModel
 import com.jaqscanner.app.core.common.RELEASES_URL
+import com.jaqscanner.app.core.common.REPO_URL
 import com.jaqscanner.app.core.common.UpdateCheckResult
 import com.jaqscanner.app.core.common.checkForAppUpdate
 import com.jaqscanner.app.core.common.preferredDownloadUrl
