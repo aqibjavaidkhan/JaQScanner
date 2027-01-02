@@ -64,6 +64,10 @@
   let showMerge = $state(false);
   let mergeIds = $state<string[]>([]);
   let showInstallHelp = $state(false);
+  let isStandalone = $state(false);
+  let isIos = $state(false);
+  let isIosSafari = $state(false);
+  let deferredInstallPrompt = $state<any>(null);
   let showUpdateModal = $state(false);
   let updateStatus = $state<{ loading: boolean; title: string; body: string; url?: string }>({
     loading: false,
@@ -75,6 +79,69 @@
   let fileInputEl: HTMLInputElement | undefined = $state();
   let backupInputEl: HTMLInputElement | undefined = $state();
   let forcedFilter = $state<FilterId | null>(null);
+
+  const INSTALL_DONE_KEY = 'jaq_install_done';
+  const INSTALL_SNOOZE_KEY = 'jaq_install_snooze';
+  const SNOOZE_MS = 24 * 60 * 60 * 1000;
+
+  function detectInstallState() {
+    const ua = navigator.userAgent || '';
+    const ios =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const safari = ios && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as any).standalone === true;
+    isIos = ios;
+    isIosSafari = safari;
+    isStandalone = standalone;
+    if (standalone) {
+      try {
+        localStorage.setItem(INSTALL_DONE_KEY, '1');
+      } catch {}
+    }
+  }
+
+  function shouldAutoPromptInstall(): boolean {
+    if (isStandalone) return false;
+    try {
+      if (localStorage.getItem(INSTALL_DONE_KEY) === '1') return false;
+      const snoozeUntil = Number(localStorage.getItem(INSTALL_SNOOZE_KEY) || 0);
+      if (snoozeUntil > Date.now()) return false;
+    } catch {}
+    return true;
+  }
+
+  function markInstallDone() {
+    try {
+      localStorage.setItem(INSTALL_DONE_KEY, '1');
+    } catch {}
+    showInstallHelp = false;
+    toast('Great! Enjoy JaQScanner');
+  }
+
+  function snoozeInstall() {
+    try {
+      localStorage.setItem(INSTALL_SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
+    } catch {}
+    showInstallHelp = false;
+  }
+
+  async function triggerNativeInstall() {
+    if (!deferredInstallPrompt) return;
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        markInstallDone();
+      } else {
+        snoozeInstall();
+      }
+    } finally {
+      deferredInstallPrompt = null;
+    }
+  }
 
   const activeDoc = $derived(docs.find((d) => d.id === activeDocId) || null);
 
@@ -104,14 +171,63 @@
     if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0D1412' : '#F2F5F4');
   }
 
-  onMount(async () => {
-    const data = await loadAllData();
-    docs = data.docs;
-    folders = data.folders;
-    settings = data.settings;
-    applyTheme(settings.theme);
-    loading = false;
-    wasmReady = await warmUpWasm();
+  onMount(() => {
+    detectInstallState();
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (shouldAutoPromptInstall()) {
+        setTimeout(() => {
+          if (!isStandalone && !showCamera && !cropData && !enhanceData && !activeDocId) {
+            showInstallHelp = true;
+          }
+        }, 1200);
+      }
+    };
+
+    const onAppInstalled = () => {
+      isStandalone = true;
+      deferredInstallPrompt = null;
+      markInstallDone();
+    };
+
+    const displayMq = window.matchMedia('(display-mode: standalone)');
+    const onDisplayChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        isStandalone = true;
+        markInstallDone();
+      }
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    displayMq.addEventListener?.('change', onDisplayChange);
+
+    // Auto-show install guide for iPhone/iPad users when not already installed
+    if (isIos && shouldAutoPromptInstall()) {
+      setTimeout(() => {
+        if (!isStandalone && shouldAutoPromptInstall() && !showCamera && !cropData && !enhanceData && !activeDocId) {
+          showInstallHelp = true;
+        }
+      }, 1200);
+    }
+
+    (async () => {
+      const data = await loadAllData();
+      docs = data.docs;
+      folders = data.folders;
+      settings = data.settings;
+      applyTheme(settings.theme);
+      loading = false;
+      wasmReady = await warmUpWasm();
+    })();
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+      displayMq.removeEventListener?.('change', onDisplayChange);
+    };
   });
 
   async function updateSettings(patch: Partial<AppSettings>) {
@@ -789,18 +905,63 @@
   </div>
 {/if}
 
-{#if showInstallHelp}
-  <div class="modal-backdrop" onclick={() => (showInstallHelp = false)} role="presentation">
-    <div class="modal-sheet" onclick={(e) => e.stopPropagation()} role="dialog">
+{#if showInstallHelp && !isStandalone}
+  <div class="modal-backdrop" onclick={snoozeInstall} role="presentation">
+    <div class="modal-sheet install-sheet" onclick={(e) => e.stopPropagation()} role="dialog" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && snoozeInstall()}>
       <div class="sheet-handle"></div>
-      <h3 style="margin:0 0 10px; font-size:17px;">Install JaQScanner on Your Phone</h3>
-      <p style="font-size:13px; color:var(--text-mid); line-height:1.5; margin:0 0 10px;">
-        <strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> button (□↑) → scroll down → tap <strong>Add to Home Screen</strong> → <strong>Add</strong>. Opens full-screen with zero browser bar, no PC, and no 7-day expiry!
-      </p>
-      <p style="font-size:13px; color:var(--text-mid); line-height:1.5; margin:0 0 14px;">
-        <strong>Android (Chrome):</strong> Tap <strong>⋮ Menu</strong> → <strong>Install app</strong> / <strong>Add to Home screen</strong> (or grab the native APK from GitHub Releases).
-      </p>
-      <button class="btn-primary" style="width:100%;" onclick={() => (showInstallHelp = false)}>Got it</button>
+      <div class="install-head">
+        <img src="./icons/icon-192.png" alt="JaQScanner" class="install-icon" />
+        <div style="flex:1; min-width:0;">
+          <h3 style="margin:0 0 3px; font-size:18px; font-weight:700;">Install JaQScanner</h3>
+          <div style="font-size:12.5px; color:var(--text-soft);">Full-screen • Offline • Zero ads • No PC</div>
+        </div>
+      </div>
+
+      {#if deferredInstallPrompt}
+        <p style="font-size:13.5px; color:var(--text-mid); line-height:1.5; margin:12px 0 16px;">
+          Install JaQScanner on your home screen for instant launch, offline scanning, and a native app experience.
+        </p>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-secondary" style="flex:1;" onclick={snoozeInstall}>Later</button>
+          <button class="btn-primary" style="flex:1.4;" onclick={triggerNativeInstall}>Install App</button>
+        </div>
+      {:else if isIos}
+        <div class="install-steps">
+          <div class="install-step">
+            <span class="step-num">1</span>
+            <span class="step-txt">
+              Tap the <strong>Share</strong> button
+              <span class="ios-share-badge" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              </span>
+              {#if isIosSafari}at the bottom of Safari{:else}in your browser toolbar{/if}
+            </span>
+          </div>
+          <div class="install-step">
+            <span class="step-num">2</span>
+            <span class="step-txt">Scroll down &amp; tap <strong>Add to Home Screen</strong></span>
+          </div>
+          <div class="install-step">
+            <span class="step-num">3</span>
+            <span class="step-txt">Tap <strong>Add</strong> — then open from your Home Screen (no browser bar, no 7-day expiry!)</span>
+          </div>
+        </div>
+        <div class="safari-arrow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:4px;">
+          <button class="btn-secondary" style="flex:1;" onclick={snoozeInstall}>Later</button>
+          <button class="btn-primary" style="flex:1.25;" onclick={markInstallDone}>Already Installed</button>
+        </div>
+      {:else}
+        <p style="font-size:13.5px; color:var(--text-mid); line-height:1.5; margin:12px 0 16px;">
+          Open your browser menu (<strong>⋮</strong> or <strong>Share</strong>) and tap <strong>Install app</strong> / <strong>Add to Home screen</strong> for full-screen offline access.
+        </p>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-secondary" style="flex:1;" onclick={snoozeInstall}>Later</button>
+          <button class="btn-primary" style="flex:1.2;" onclick={markInstallDone}>Already Installed</button>
+        </div>
+      {/if}
     </div>
   </div>
 {/if}

@@ -665,3 +665,93 @@ button:active {
 .doc-grid-body {
   padding: 10px;
 }
+
+.install-sheet {
+  border-top: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.install-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.install-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.3);
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.install-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.step-txt {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-mid);
+}
+
+.step-txt strong {
+  color: var(--text);
+}
+
+.ios-share-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--brand-bright);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.safari-arrow {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+  animation: bobDown 1.3s ease-in-out infinite;
+}
+
+@keyframes bobDown {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
