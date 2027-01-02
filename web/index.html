@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>JaQScanner</title>
+    <meta name="description" content="Free, offline-first document scanner to create clean PDFs without ads or watermarks." />
+    <meta name="theme-color" content="#0D1412" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="JaQScanner" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #0D1412;
+        color: #F2F7F5;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: radial-gradient(circle at 50% 42%, rgba(16, 185, 129, 0.16), transparent 44%), #0D1412;
+        z-index: 9999;
+        transition: opacity 0.28s ease;
+      }
+      #boot-splash img {
+        width: 88px;
+        height: 88px;
+        border-radius: 22px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      #boot-splash h1 {
+        margin: 4px 0 0;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+      #boot-splash p {
+        margin: 0;
+        font-size: 11px;
+        letter-spacing: 2px;
+        font-weight: 600;
+        color: #10B981;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot-splash">
+      <img src="./icons/icon-192.png" alt="JaQScanner" />
+      <h1>JaQScanner</h1>
+      <p>SCAN • ENHANCE • SHARE</p>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

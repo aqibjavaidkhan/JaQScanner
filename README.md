@@ -22,7 +22,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/aqibjavaidkhan/JaQScanner/releases/latest"><strong>⬇️ Download Android APK &amp; iOS IPA</strong></a>
+  <a href="https://aqibjavaidkhan.github.io/JaQScanner/"><strong>🌐 Open Live Web App (iPhone &amp; Android — No PC!)</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="https://github.com/aqibjavaidkhan/JaQScanner/releases/latest"><strong>⬇️ Download APK &amp; IPA</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="#screenshots">Screenshots</a>
   &nbsp;&bull;&nbsp;
@@ -59,12 +61,13 @@ Most document scanner apps lock basic features behind subscriptions, stamp ugly 
 
 ---
 
-## Download
+## Download / Use Instantly
 
-Grab the latest builds directly from [GitHub Releases](https://github.com/aqibjavaidkhan/JaQScanner/releases/latest):
+Grab the latest builds from [GitHub Releases](https://github.com/aqibjavaidkhan/JaQScanner/releases/latest) — or open the **zero-install Web App (PWA)** straight in your browser:
 
-| Platform | File | How to Install |
+| Platform | File / Link | How to Install |
 | --- | --- | --- |
+| **Web App (iPhone & Android)** | **[Open JaQScanner Web](https://aqibjavaidkhan.github.io/JaQScanner/)** | **No PC, no signing, no 7-day expiry!** Open in Safari/Chrome → **Share → Add to Home Screen** (native full-screen app powered by **Rust/WASM + Svelte 5**). |
 | **Android** (7.0+) | `JaQScanner-<version>.apk` | Download and tap to install (enable *Install unknown apps* if prompted). |
 | **iOS** (18.2+) | `JaQScanner-<version>.ipa` | Unsigned IPA — sideload with AltStore, SideStore, Sideloadly, or Xcode using your Apple ID. |
 

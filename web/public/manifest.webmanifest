@@ -1,0 +1,26 @@
+{
+  "name": "JaQScanner — Free PDF Scanner",
+  "short_name": "JaQScanner",
+  "description": "Scan documents and create clean, watermark-free PDFs offline — no ads, no account.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D1412",
+  "theme_color": "#0D1412",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "jaqscanner-web",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:wasm": "cargo build --manifest-path wasm-engine/Cargo.toml --target wasm32-unknown-unknown --release && cp wasm-engine/target/wasm32-unknown-unknown/release/jaq_scanner_wasm.wasm public/jaq_scanner.wasm",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "svelte": "^5.20.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}

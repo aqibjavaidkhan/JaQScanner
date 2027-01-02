@@ -31,3 +31,6 @@ node_modules/
 # Signing passwords
 /keystore.properties
 *.jks
+web/node_modules/
+web/dist/
+web/wasm-engine/target/
